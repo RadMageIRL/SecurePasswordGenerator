@@ -161,10 +161,18 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
 .foot-inner{padding:26px 0;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-faint);font-family:var(--font-mono);}
 
 @media (max-width:860px){
-  .doc-grid{grid-template-columns:1fr;gap:0;}
+  .doc-grid{grid-template-columns:minmax(0,1fr);gap:0;}
   nav.toc{position:static;margin-bottom:40px;border-bottom:1px solid var(--border);padding-bottom:24px;}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}}
+/* The notice table stacks on phones, so that nobody has to scroll sideways for the advice */
+@media(max-width:640px){
+  #notice thead{display:none;}
+  #notice table,#notice tbody,#notice tr,#notice td{display:block;width:auto;min-width:0;white-space:normal;}
+  #notice tr{padding:12px 0;border-bottom:1px solid var(--border);}
+  #notice td{border:0;padding:4px 16px;}
+  #notice td:last-child::before{content:"Consider a new password if: ";color:var(--text);font-weight:600;}
+}
 </style>
 </head>
 <body>
@@ -179,7 +187,7 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
       <span class="chip on">Zero persistence</span>
       <span class="chip">Single HTML file</span>
       <span class="chip">EFF Diceware 7,776</span>
-      <span class="chip">SHA-256 verified</span>
+      <span class="chip">SHA-256 published</span>
     </div>
   </div>
 </header>
@@ -192,16 +200,18 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
     <div class="toc-label">Contents</div>
     <ol>
       <li><a href="#quickstart">Quick start</a></li>
+      <li><a href="#notice">Security notice</a></li>
       <li><a href="#security">Security model</a></li>
       <li><a href="#modes">Modes</a></li>
       <li><a href="#filters">Global filters</a></li>
       <li><a href="#output">Output &amp; metadata</a></li>
-      <li><a href="#entropy">Entropy math</a></li>
+      <li><a href="#entropy">How strength is worked out</a></li>
       <li><a href="#shortcuts">Keyboard shortcuts</a></li>
       <li><a href="#commands">SECURED commands</a></li>
       <li><a href="#awesome">Awesome Mode</a></li>
       <li><a href="#policy">Acceptable use</a></li>
       <li><a href="#tech">Technical notes</a></li>
+      <li><a href="#sources">Word lists &amp; credits</a></li>
     </ol>
   </nav>
 
@@ -223,19 +233,53 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
     </section>
 
     <!-- 2 -->
+    <section id="notice">
+      <div class="sec-head"><span class="sec-num">02</span><h2>Security notice: v1.1.2 and earlier</h2></div>
+      <p class="sec-sub">The random numbers were not affected. Some strength ratings and settings were wrong, in every version from the first one in June 2026 to v1.1.2.</p>
+      <p>Every public version picks its characters and words with <code>crypto.getRandomValues()</code> and rejection sampling, so no password was predictable. v1.1.3 uses the same function as v1.1.2.</p>
+      <div class="tbl-scroll">
+      <table>
+        <thead><tr><th>Setting</th><th>What was wrong</th><th>Consider a new password if</th></tr></thead>
+        <tbody>
+          <tr><td class="lead"><strong>TIER</strong><br><span style="color:var(--text-muted);">every mode</span></td><td>A reused card kept the label of an earlier password, so a two-word passphrase could say STRONG. Nothing was ever rated below MODERATE.</td><td>You picked it by its TIER. Check it against the rows below.</td></tr>
+          <tr><td class="lead"><strong>RESIST</strong><br><span style="color:var(--text-muted);">every mode</span></td><td>The times did not follow from the stated 1 trillion guesses a second. A three-word passphrase said "Hours"; at that rate it takes under a second.</td><td>You relied on that time. Check it against the rows below.</td></tr>
+          <tr><td class="lead"><strong>Passphrase</strong><br><span style="color:var(--text-muted);">Simple and Default</span></td><td>Three or four words by default, 38 or 51 bits. EFF suggests six, 77 bits.</td><td>It has four words or fewer. With added numbers, three or fewer.</td></tr>
+          <tr><td class="lead"><strong>Pool Depth</strong><br><span style="color:var(--text-muted);">1,000 to 4,000 words</span></td><td>Each word is weaker than one from the full list: 10 to 12 bits against 12.9.</td><td>It has five words or fewer, or six or fewer from the 1,000-word pool. With added numbers, three or fewer.</td></tr>
+          <tr><td class="lead"><strong>Syntax</strong><br><span style="color:var(--text-muted);">sentence-style phrases</span></td><td>The word lists are short, about 6 to 7 bits a word, so a phrase needs about twice as many words as an EFF passphrase.</td><td>It has nine words or fewer. With added numbers, four or fewer.</td></tr>
+          <tr><td class="lead"><strong>Flavors</strong><br><span style="color:var(--text-muted);">Awesome Mode</span></td><td>The word lists are shorter still, and the bits on the card could be about twice the real value. Four words from one theme are worth about 20 to 26 bits.</td><td>It is a themed phrase, Mutation and Synergy cards included.</td></tr>
+          <tr><td class="lead"><strong>Custom</strong><br><span style="color:var(--text-muted);">short lengths</span></td><td>A short password was still rated MODERATE.</td><td>It is shorter than 10 characters with all four kinds, 11 with letters and numbers, 13 with one case of letters, or 19 with digits only.</td></tr>
+          <tr><td class="lead"><strong>Min 3 of each class</strong><br><span style="color:var(--text-muted);">Custom; the Service Account and Azure AD presets</span></td><td>Symbols were never checked, and the rule was dropped without a word when the length was too short.</td><td>A policy requires those characters and the password lacks them. The strength was hardly affected.</td></tr>
+          <tr><td class="lead"><strong>CLI-Safe</strong><br><span style="color:var(--text-muted);">any mode; the Service Account, Linux / CLI and Azure AD presets</span></td><td>It let through characters that shells act on, such as <code>;</code> <code>*</code> <code>(</code> <code>)</code> <code>#</code> and <code>!</code>, and spaces in passphrases.</td><td>You passed it unquoted on a command line. The shell may have cut it short or changed it.</td></tr>
+          <tr><td class="lead"><strong>Non-Ambiguous</strong><br><span style="color:var(--text-muted);">passphrases</span></td><td>It deleted letters such as l and o from the words, which costs at most about 1 bit a word.</td><td>Not needed for this alone.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The word and character limits in the table mark 60 bits, the line under which v1.1.3 rates a password WEAK.</p>
+      <div class="card note">
+        <div class="ct">Where it matters most</div>
+        <p>It matters most where someone could guess offline: a password manager, disk encryption, Wi-Fi, or a login whose password database may leak. Passwords from the five fixed modes, Simple to High Security, have about 68 bits or more and do not need replacing because of this notice.</p>
+      </div>
+      <p><strong>Why there is no formal advisory.</strong> No CVE or formal advisory was published. No password was predictable, disclosed or sent anywhere, and the page has no package or update channel that an advisory would reach. The faults were wrong labels, a default that was too short and settings that were not enforced. That is a real risk for anyone who trusted them, which is why this notice stands at the top of the README, the docs and the release.</p>
+      <p>v1.1.3 fixes all of these. The <a href="https://github.com/RadMageIRL/SecurePasswordGenerator/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a> has the details.</p>
+    </section>
+
+
+    <!-- 3 -->
     <section id="security">
-      <div class="sec-head"><span class="sec-num">02</span><h2>Security model</h2></div>
-      <p class="sec-sub">The whole point of the tool. Randomness is cryptographic, nothing is stored, and the file proves its own integrity.</p>
+      <div class="sec-head"><span class="sec-num">03</span><h2>Security model</h2></div>
+      <p class="sec-sub">Randomness is cryptographic, nothing is stored or sent, and every strength figure comes from how the value was made.</p>
       <div class="tbl-scroll">
         <table>
           <thead><tr><th>Property</th><th>Detail</th></tr></thead>
           <tbody>
             <tr><td class="lead">Randomness</td><td>All randomness comes from <code>crypto.getRandomValues()</code> (CSPRNG). <code>Math.random()</code> is never used anywhere.</td></tr>
             <tr><td class="lead">Unbiased selection</td><td>The internal <code>secureRand()</code> uses rejection sampling, so there is no modulo bias - even across large word pools.</td></tr>
+            <tr><td class="lead">Rules are kept or refused</td><td>If a password cannot meet the rules you set, the page says why and generates nothing.</td></tr>
             <tr><td class="lead">Zero persistence</td><td>No <code>localStorage</code>, no <code>sessionStorage</code>, no cookies, no server calls. Passwords live only in memory.</td></tr>
             <tr><td class="lead">Client-side only</td><td>The entire app is one HTML file. Nothing is transmitted or logged.</td></tr>
             <tr><td class="lead">Verifying a download</td><td>The project README publishes the file's <strong>SHA-256</strong>. Check a downloaded copy with <code>certutil -hashfile Secure-Password-Generator.html SHA256</code> (Windows) or <code>shasum -a 256 Secure-Password-Generator.html</code>.</td></tr>
-            <tr><td class="lead">Clipboard hygiene</td><td>The clipboard pill lights when a password is copied, can be clicked to clear, and clears after 8 seconds. Browsers only allow clearing while the tab has focus; when they refuse, the page says so.</td></tr>
+            <tr><td class="lead">Content policy</td><td>The file carries its own Content Security Policy, which blocks every connection, outside image, font and frame, in a downloaded copy too. The page's code is inside the file, so inline scripts are allowed; the policy does not protect a copy that someone has modified.</td></tr>
+            <tr><td class="lead">Clipboard</td><td>The page tries to clear the clipboard 8 seconds after a copy. Browsers only allow that while the tab has focus; when they refuse, the pill stays lit as <em>Not cleared</em>. Clipboard history, clipboard managers and synced clipboards can keep a copy that no web page can remove.</td></tr>
           </tbody>
         </table>
       </div>
@@ -245,119 +289,149 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
       </div>
     </section>
 
-    <!-- 3 -->
+    <!-- 4 -->
     <section id="modes">
-      <div class="sec-head"><span class="sec-num">03</span><h2>Modes</h2></div>
+      <div class="sec-head"><span class="sec-num">04</span><h2>Modes</h2></div>
       <p class="sec-sub">Five fixed character-set modes, a fully custom builder, and a Diceware passphrase mode.</p>
 
       <h3>Fixed character-set modes</h3>
-      <p>Each guarantees at least one character from every enabled class, fills the rest from the combined pool, then shuffles.</p>
+      <p>Each password has at least one character of every kind its mode uses, and every password that meets that rule is equally likely.</p>
       <div class="tbl-scroll">
         <table>
-          <thead><tr><th>Mode</th><th>Length</th><th>Character set</th></tr></thead>
+          <thead><tr><th>Mode</th><th>Length</th><th>Characters</th><th>Strength</th></tr></thead>
           <tbody>
-            <tr><td class="lead">Simple</td><td>12</td><td>A–Z, a–z, 0–9, <code>! - +</code></td></tr>
-            <tr><td class="lead">Medium</td><td>16</td><td>A–Z, a–z, 0–9, <code>! @ # $ % ^ &amp; * - _ + =</code></td></tr>
-            <tr><td class="lead">Complex</td><td>24</td><td>adds <code>( ) [ ] { } &lt; &gt; ? / |</code></td></tr>
-            <tr><td class="lead">Extended</td><td>32</td><td>adds <code>~ `</code></td></tr>
-            <tr><td class="lead">High Security</td><td>64</td><td>adds <code>: ;</code> - maximum density and length</td></tr>
+            <tr><td class="lead">Simple</td><td>12</td><td>A to Z, a to z, 0 to 9, <code>! - +</code></td><td>70.8 bits</td></tr>
+            <tr><td class="lead">Medium</td><td>16</td><td>A to Z, a to z, 0 to 9, <code>! @ # $ % ^ &amp; * - _ + =</code></td><td>99.1 bits</td></tr>
+            <tr><td class="lead">Complex</td><td>24</td><td>adds <code>( ) [ ] { } &lt; &gt; ? / |</code></td><td>153.7 bits</td></tr>
+            <tr><td class="lead">Extended</td><td>32</td><td>adds <code>~ `</code></td><td>206.1 bits</td></tr>
+            <tr><td class="lead">High Security</td><td>64</td><td>adds <code>: ;</code></td><td>414.4 bits</td></tr>
           </tbody>
         </table>
       </div>
 
       <h3>Custom</h3>
-      <p>Full control over the pool, length (1–256), and structural constraints. Toggle Uppercase, Lowercase, Numbers, and Symbols independently.</p>
+      <p>Full control over the characters, the length (1 to 256) and the rules. Toggle Uppercase, Lowercase, Numbers, and Symbols independently.</p>
       <ul class="clean">
         <li><strong>Starts with letter</strong> - first character is always a letter.</li>
         <li><strong>No adjacent repeats</strong> - no character appears twice in a row.</li>
-        <li><strong>Min 3 of each class</strong> - guarantees at least 3 chars from each enabled class.</li>
+        <li><strong>Min 3 of each class</strong> - at least 3 characters of every kind that is switched on, symbols included.</li>
       </ul>
-      <p>Eight one-click presets set length, classes, filters, and constraints together:</p>
+      <p>If the rules cannot all be met, the page says so and Generate stays off.</p>
+      <p>Eight one-click presets set the length, characters, filters and rules together. They are starting points, not official rules from the companies or standards they name, so check what your own system accepts.</p>
       <div class="tbl-scroll">
         <table>
-          <thead><tr><th>Preset</th><th>Length</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Preset</th><th>Length</th><th>Settings</th><th>Strength</th></tr></thead>
           <tbody>
-            <tr><td class="lead">Service Account (AD Safe)</td><td>28</td><td>CLI-safe · starts with letter · min classes</td></tr>
-            <tr><td class="lead">Linux / CLI Safe Secret</td><td>24</td><td>CLI-safe symbols only</td></tr>
-            <tr><td class="lead">API Key / Token</td><td>48</td><td>alphanumeric, no symbols</td></tr>
-            <tr><td class="lead">Database Password</td><td>24</td><td>CLI-safe · no symbols · min classes</td></tr>
-            <tr><td class="lead">NIST SP 800-63B</td><td>20</td><td>non-ambiguous · all classes</td></tr>
-            <tr><td class="lead">Microsoft Azure AD</td><td>16</td><td>CLI-safe · min classes</td></tr>
-            <tr><td class="lead">AWS Secret Manager</td><td>32</td><td>alphanumeric · CLI-safe</td></tr>
-            <tr><td class="lead">WiFi WPA3</td><td>20</td><td>non-ambiguous · all classes</td></tr>
+            <tr><td class="lead">Service Account</td><td>28</td><td>CLI-Safe symbols · starts with a letter · 3 of each kind</td><td>164.9 bits</td></tr>
+            <tr><td class="lead">Linux/CLI Secret</td><td>24</td><td>CLI-Safe symbols</td><td>144.4 bits</td></tr>
+            <tr><td class="lead">API Key / Token</td><td>48</td><td>letters and numbers · starts with a letter</td><td>285.5 bits</td></tr>
+            <tr><td class="lead">Database Password</td><td>24</td><td>letters and numbers · 3 of each kind</td><td>142.5 bits</td></tr>
+            <tr><td class="lead">NIST Length</td><td>20</td><td>all kinds · Non-Ambiguous</td><td>125.7 bits</td></tr>
+            <tr><td class="lead">Microsoft Entra ID</td><td>16</td><td>CLI-Safe symbols · 3 of each kind</td><td>89.3 bits</td></tr>
+            <tr><td class="lead">AWS Secret</td><td>32</td><td>letters and numbers · starts with a letter</td><td>190.2 bits</td></tr>
+            <tr><td class="lead">Wi-Fi WPA2/WPA3</td><td>20</td><td>all kinds · Non-Ambiguous</td><td>125.7 bits</td></tr>
           </tbody>
         </table>
       </div>
 
       <h3>Passphrase</h3>
-      <p>Word-based credentials from the <strong>EFF Large Wordlist</strong> (7,776 words, ~12.92 bits/word). The default is <strong>strict EFF Diceware</strong> - space-separated, no transforms - the recommended mode for any credential you must type or memorize.</p>
+      <p>Random words from the <strong>EFF Large Wordlist</strong> (7,776 words, 12.92 bits a word). The default is <strong>six words separated by spaces</strong>, 77.5 bits, which is what EFF suggests.</p>
       <ul class="clean">
-        <li><strong>Pool Depth</strong> - 1,000 / 2,000 / 4,000 / 7,776 words. Smaller pools read more easily; the full pool gives full EFF entropy.</li>
-        <li><strong>Verbosity</strong> - Simple (2, 3 or 4), Default (3–4), Extra (5–7), Advanced (7–9), Maximum (10–14) words.</li>
-        <li><strong>Word Count</strong> - pick an exact count from the verbosity's range, or leave it on <strong>Random</strong> for a different count in each phrase. Simple has no Random; it uses the count you pick. Each verbosity keeps its own choice.</li>
+        <li><strong>Pool Depth</strong> - 1,000 / 2,000 / 4,000 / 7,776 words, taken evenly from A to Z. A smaller pool makes every word weaker: 9.97 bits a word for 1,000.</li>
+        <li><strong>Verbosity</strong> - Simple (2 to 4 words), Default (6, or 5), Extra (6 to 7), Advanced (7 to 9), Maximum (10 to 14). Without added numbers, Simple is rated WEAK or VERY WEAK, and the page says so.</li>
+        <li><strong>Word Count</strong> - pick an exact count from the verbosity's range, or <strong>Random</strong> for a different count in each phrase. Simple has no Random. Each verbosity keeps its own choice.</li>
         <li><strong>Separator</strong> - space, <code>-</code>, <code>_</code>, <code>.</code>, <code>*</code>, <code>/</code> or <code>\</code>; switch on several to mix them, one picked at random per gap. Space is the default.</li>
-        <li><strong>Add numbers to words</strong> - an optional two-digit number after each word, which adds log2(100) bits per word.</li>
-        <li><strong>Syntax</strong> - structures output as Subject·Verb·Object or Adjective·Noun for more pronounceable phrases.</li>
-        <li><strong>Additional separators &amp; transforms</strong> - off = strict Diceware with the separator you pick; on = varied delimiters and light word transforms, which replace the Separator choice. Simple doesn't offer it.</li>
+        <li><strong>Add numbers to words</strong> - two random digits after each word, 6.64 bits a word.</li>
+        <li><strong>Additional separators &amp; transforms</strong> - off: plain words with the separator you pick. On: one of <code>-</code> <code>_</code> <code>.</code> for the whole phrase, and about one word in seven starts with a capital. Simple doesn't offer it.</li>
+        <li><strong>Syntax</strong> - sentence-style phrases: subject, verb, object, with adjectives and nouns around them. The lists are short, about 7.3 bits a word, so <strong>Auto</strong>, the default, uses 11 words to match six EFF words. Shorter counts are there, with a warning.</li>
       </ul>
-      <p>Word Count, Separator and Add numbers to words work at every verbosity, from Simple to Maximum, and with Syntax on.</p>
-    </section>
-
-    <!-- 4 -->
-    <section id="filters">
-      <div class="sec-head"><span class="sec-num">04</span><h2>Global filters</h2></div>
-      <p class="sec-sub">Two toggles that apply on top of any mode. A warning appears if a filter empties the pool.</p>
-      <div class="card">
-        <div class="ct">Non-Ambiguous</div>
-        <p>Strips visually confusable characters (<code>0 1 O I L l o | / \</code> space <code>. : ;</code>). Use for printed or read-aloud credentials.</p>
-      </div>
-      <div class="card">
-        <div class="ct">CLI-Safe</div>
-        <p>Strips shell-hostile characters (<code>? " ' ` $ \ | &lt; &gt; &amp;</code> and space). Use for terminals, connection strings, and config files.</p>
-      </div>
     </section>
 
     <!-- 5 -->
+    <section id="filters">
+      <div class="sec-head"><span class="sec-num">05</span><h2>Global filters</h2></div>
+      <p class="sec-sub">Two toggles that apply on top of any mode. If they leave nothing to choose from, the page says so.</p>
+      <div class="card">
+        <div class="ct">Non-Ambiguous</div>
+        <p>Leaves out characters that are easy to mix up (<code>0 1 O I L l o | / \ . : ;</code>). Good for passwords you print or read aloud. In passphrases it changes only the added digits and the separators, never the words.</p>
+      </div>
+      <div class="card">
+        <div class="ct">CLI-Safe</div>
+        <p>Letters, numbers and <code>- _ +</code> only, never starting with a symbol. Passphrases are joined with <code>-</code>, <code>_</code> or <code>.</code> instead of spaces. Values of this kind were tested on Windows 11 as an unquoted argument in three shells: Bash 5.3 from Git for Windows, Windows PowerShell 5.1 and cmd.exe. Each one arrived unchanged. PowerShell 7, zsh, fish and the shells of Linux and macOS were not tested.</p>
+        <p>It is not a promise: no set of characters is safe in every shell, program, connection string and file format. Quote the value, or pass it through standard input, a file or a secret store. A password typed on a command line can also end up in the shell's history and in the list of running processes.</p>
+      </div>
+    </section>
+
+    <!-- 6 -->
     <section id="output">
-      <div class="sec-head"><span class="sec-num">05</span><h2>Output &amp; card metadata</h2></div>
+      <div class="sec-head"><span class="sec-num">06</span><h2>Output &amp; card metadata</h2></div>
       <p class="sec-sub">Each result is a card with live metadata. The strip below mirrors what every card shows.</p>
       <div class="metastrip">
-        <div><span class="k">Char Len</span><span class="v">28</span></div>
-        <div><span class="k">Entropy</span><span class="v good">184 bits</span></div>
+        <div><span class="k">Char Len</span><span class="v">41</span></div>
+        <div><span class="k">Entropy</span><span class="v good">77.5 bits</span></div>
         <div><span class="k">Tier</span><span class="v good">Strong</span></div>
-        <div><span class="k">Resist</span><span class="v">Practically forever</span></div>
+        <div><span class="k">Offline</span><span class="v">3,500 years</span></div>
+        <div><span class="k">Online</span><span class="v">Over a trillion years</span></div>
       </div>
       <div class="tbl-scroll">
         <table>
           <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
           <tbody>
             <tr><td class="lead">Char Len</td><td>Total character count, including separators.</td></tr>
-            <tr><td class="lead">Entropy</td><td>Estimated bits of entropy for that specific value.</td></tr>
-            <tr><td class="lead">Tier</td><td>Strength classification (Moderate / Strong / etc.).</td></tr>
-            <tr><td class="lead">Resist</td><td>Estimated crack time at ~1 trillion guesses/second.</td></tr>
+            <tr><td class="lead">Entropy</td><td>Min-entropy in bits, rounded down.</td></tr>
+            <tr><td class="lead">Tier</td><td>Very weak, Weak, Fair, Strong or Very strong, by entropy.</td></tr>
+            <tr><td class="lead">Offline</td><td>Estimated average time to guess it from stolen, fast hashes, assuming 1 trillion guesses a second.</td></tr>
+            <tr><td class="lead">Online</td><td>Estimated average time to guess it through a login that never locks, assuming 10 guesses a second.</td></tr>
           </tbody>
         </table>
       </div>
-      <p><strong>Card actions:</strong> click a card to copy it; click the eye to reveal a masked value; hold to peek. A <em>stale</em> badge appears when you change settings after generating.</p>
-      <p><strong>Toolbar:</strong> Generate, Copy All (unmasked), Clear, Export .txt (timestamped, with a full metadata header), and Mask Output (off by default). <code>Ctrl+P</code> / File → Print produces a clean credential sheet.</p>
-    </section>
-
-    <!-- 6 -->
-    <section id="entropy">
-      <div class="sec-head"><span class="sec-num">06</span><h2>How entropy is calculated</h2></div>
-      <p class="sec-sub">Different modes use different, honest estimates rather than one inflated number.</p>
-      <ul class="clean">
-        <li><strong>Fixed / Custom:</strong> <code>length × log2(pool size)</code>. Custom subtracts a small penalty for constraints (min-classes, starts-with-letter) and shows the deduction inline.</li>
-        <li><strong>Strict EFF passphrase:</strong> exactly <code>words × log2(7776)</code> ≈ 12.92 bits/word.</li>
-        <li><strong>Syntax-engine passphrase:</strong> averages the <code>log2</code> of each role pool's size.</li>
-        <li><strong>Non-strict passphrase:</strong> pool-size based, with small bonuses for capitalization and numeric suffixes.</li>
-      </ul>
-      <p>Resist-time labels run from "&lt; 1 minute" up to "Practically forever," keyed to the bit count.</p>
+      <p><strong>INFO</strong> explains the figures and adds the time against a slow hash such as bcrypt. For values of 112 bits or more it also gives the SHA-256, for checking a copy or for a system that stores long random keys that way. Weaker values get none, because anyone who holds a bare hash of a weak password can test guesses against it at full speed.</p>
+      <p><strong>Card actions:</strong> click a card to copy it; click the eye to reveal a masked value; hold to peek. When you change a setting after generating, the cards dim and say <em>Settings changed: regenerate</em>.</p>
+      <p><strong>Toolbar:</strong> Generate, Copy All (unmasked), Clear, Export .txt (timestamped, with the settings and each value's own strength), and Mask Output (off by default). <code>Ctrl+P</code> / File → Print produces a clean credential sheet.</p>
     </section>
 
     <!-- 7 -->
+    <section id="entropy">
+      <div class="sec-head"><span class="sec-num">07</span><h2>How strength is worked out</h2></div>
+      <p class="sec-sub">The figure comes from how a value is made, not from how it looks. It assumes that the attacker knows this page, every setting you used, the word lists and the number of words.</p>
+      <ul class="clean">
+        <li><strong>Search space</strong> - how many different results can come out.</li>
+        <li><strong>Shannon entropy</strong> - how surprising a result is on average.</li>
+        <li><strong>Min-entropy</strong> - how hard the <em>most likely</em> result is to guess. It is never higher than the other two, so this is the one on the card.</li>
+      </ul>
+      <p>When every result is equally likely, all three are the same. That is so for every password mode, and for passphrases without transforms. Word transforms make some results likelier than others; INFO then shows all three.</p>
+
+      <h3>How each kind is counted</h3>
+      <ul class="clean">
+        <li><strong>Passwords</strong> - the number of passwords that meet all the rules and filters, counted in full.</li>
+        <li><strong>EFF passphrases</strong> - <code>words × log2(pool size)</code>, plus <code>log2(separators)</code> per gap if you mix several, plus 6.64 bits a word for added numbers (6 with Non-Ambiguous).</li>
+        <li><strong>Sentence-style</strong> - the size of the list for each place in the sentence. Grammar adds nothing.</li>
+        <li><strong>Themed phrases</strong> - the number of different words in the themes you picked.</li>
+        <li><strong>Transforms</strong> - the odds of the likeliest form of each word.</li>
+      </ul>
+
+      <h3>Ratings and times</h3>
+      <p>The times are illustrative calculations from assumed guessing rates, not guarantees.</p>
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr><th>Tier</th><th>Entropy</th><th>Illustrative average time offline</th></tr></thead>
+          <tbody>
+            <tr><td class="lead">Very weak</td><td>under 40 bits</td><td>under a second</td></tr>
+            <tr><td class="lead">Weak</td><td>40 to 60 bits</td><td>under a second to about a week</td></tr>
+            <tr><td class="lead">Fair</td><td>60 to 75 bits</td><td>about a week to 600 years</td></tr>
+            <tr><td class="lead">Strong</td><td>75 to 112 bits</td><td>600 years to over a trillion years</td></tr>
+            <tr><td class="lead">Very strong</td><td>112 bits or more</td><td>over a trillion years</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Offline</strong> means that someone has stolen the password hashes, or an encrypted file, and guesses on their own hardware. 1 trillion guesses a second stands for a few graphics cards against a fast, unsalted hash: one RTX 4090 does <a href="https://gist.github.com/Chick3nman/32e662a5bb63bc4f51b847bb422222fd" target="_blank" rel="noopener">about 0.29 trillion NTLM hashes a second</a>. A larger attacker is faster, and a slow hash such as bcrypt makes it far harder.</p>
+      <p><strong>Online</strong> means guessing through a login page, where the site sets the speed and usually locks or slows the account. The page assumes 10 guesses a second with no lockout.</p>
+      <p>Times are averages: half of all possibilities. Real attackers can be faster or slower. Entropy and ratings are about guessing only: they say nothing about phishing, a password used on two sites, malware or a compromised website.</p>
+    </section>
+
+    <!-- 8 -->
     <section id="shortcuts">
-      <div class="sec-head"><span class="sec-num">07</span><h2>Keyboard shortcuts</h2></div>
+      <div class="sec-head"><span class="sec-num">08</span><h2>Keyboard shortcuts</h2></div>
       <p class="sec-sub"></p>
       <div class="kgrid">
         <kbd>Ctrl + Enter</kbd><span>Generate new passwords</span>
@@ -367,9 +441,9 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
       </div>
     </section>
 
-    <!-- 8 -->
+    <!-- 9 -->
     <section id="commands">
-      <div class="sec-head"><span class="sec-num">08</span><h2>SECURED pill commands</h2></div>
+      <div class="sec-head"><span class="sec-num">09</span><h2>SECURED pill commands</h2></div>
       <p class="sec-sub">Click the <strong>SECURED</strong> pill (top-right), then type within 5 seconds.</p>
       <div class="kgrid">
         <kbd>noclip</kbd><span>Disable clipboard copy - pill pulses red while active</span>
@@ -377,9 +451,9 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
       </div>
     </section>
 
-    <!-- 9 -->
+    <!-- 10 -->
     <section id="awesome">
-      <div class="sec-head"><span class="sec-num">09</span><h2>Awesome Mode</h2></div>
+      <div class="sec-head"><span class="sec-num">10</span><h2>Awesome Mode</h2></div>
       <p class="sec-sub">A green-on-black "Cryptographic Flavor Generator" skin with animated Matrix rain, hidden behind Corp mode. By design, Corp mode leaks no hint that it exists - these are the ways in.</p>
 
       <h3>Entering &amp; exiting</h3>
@@ -392,21 +466,21 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
         <p style="margin:0;">The <code>Ctrl + Alt + Shift</code> shortcut is intentionally absent from Corp mode's About panel - it only surfaces in the in-app reference once you're already in Awesome Mode. It's documented here because this is the full maintainer reference.</p>
       </div>
 
-      <p>In passphrase mode, Awesome Mode adds a <strong>Flavor System</strong>: 16 themed word pools (D&amp;D, Gibson, Star Trek, Star Wars, Cosmic Horror, Mythology, Linux Kernel, Corp Speak, Pirate, Dune, Dark Souls, Latin, Tolkien, Victorian, Arthurian, Hacker) you can blend into passphrases.</p>
+      <p>In passphrase mode, Awesome Mode adds a <strong>Flavor System</strong>: 16 themed word pools (D&amp;D, Gibson, Star Trek, Star Wars, Cosmic Horror, Mythology, Linux Kernel, Corp Speak, Pirate, Dune, Dark Souls, Latin, Tolkien, Victorian, Arthurian, Hacker) you can blend into passphrases. Themes are short lists, 33 to 84 words, so a themed word is worth 5 to 6.4 bits against 12.92 for an EFF word. <strong>Auto</strong>, the default word count, uses as many words as it takes to reach 77.5 bits.</p>
       <ul class="clean">
-        <li><strong>Conflicts</strong> - incompatible flavor pairs trigger a flash; click it to generate a <em>Mutation</em> card blending both pools.</li>
+        <li><strong>Conflicts</strong> - incompatible flavor pairs trigger a flash; click it to generate a <em>Mutation</em> card blending both pools. The mutation's name counts for nothing, because it is not random.</li>
         <li><strong>Synergies</strong> - compatible pairs trigger a flash; click it for a <em>Synergy Bonus</em> card with dual output.</li>
-        <li><strong>Intensity</strong> - an Awesome-only slider for how aggressive the transforms and delimiter variety get in non-strict mode. Corp mode has no Intensity control and always uses the default (Low). Its tiers also drive the rain speed and color: stable → volatile → chaotic → breach.</li>
+        <li><strong>Intensity</strong> - an Awesome-only slider for how aggressive the transforms and delimiter variety get. Corp mode has no Intensity control and always uses the default (Low). Its tiers also drive the rain speed and color: stable → volatile → chaotic → breach.</li>
         <li><strong>Insane Mode</strong> - activate all 16 flavors at once for a special skin.</li>
       </ul>
       <div class="card quiet">
-        <p style="margin:0;">This is cosmetic flavor layered on the same CSPRNG engine - it does not weaken the underlying entropy.</p>
+        <p style="margin:0;">Awesome Mode draws from the same random source, but flavors do change the strength: the word lists are much shorter than EFF's. Go by the bits on the card.</p>
       </div>
     </section>
 
-    <!-- 10 -->
+    <!-- 11 -->
     <section id="policy">
-      <div class="sec-head"><span class="sec-num">10</span><h2>Acceptable use</h2></div>
+      <div class="sec-head"><span class="sec-num">11</span><h2>Acceptable use</h2></div>
       <p class="sec-sub"></p>
       <ul class="clean">
         <li>Generate credentials for accounts, service accounts, API tokens, and other systems.</li>
@@ -418,15 +492,26 @@ footer{border-top:1px solid var(--border);background:var(--bg);}
       <p>Questions or problems: open an issue on GitHub or email radmageirl@radmagelabs.com.</p>
     </section>
 
-    <!-- 11 -->
+    <!-- 12 -->
     <section id="tech">
-      <div class="sec-head"><span class="sec-num">11</span><h2>Technical notes</h2></div>
+      <div class="sec-head"><span class="sec-num">12</span><h2>Technical notes</h2></div>
       <p class="sec-sub"></p>
       <ul class="clean">
         <li><strong>Single file.</strong> All HTML, CSS, and JS - including the full 7,776-word EFF wordlist - are inline. Nothing else is required to run it.</li>
         <li><strong>No dependencies / no build.</strong> Pure vanilla JS with no network requests; works offline as it is.</li>
         <li><strong>Browser support.</strong> Any modern browser with the Web Crypto API (<code>crypto.getRandomValues</code>, <code>crypto.subtle</code>).</li>
-        <li><strong>Wordlist source.</strong> EFF Large Wordlist - <a href="https://www.eff.org/dice" target="_blank" rel="noopener">eff.org/dice</a> - CC BY 3.0 US.</li>
+        <li><strong>Engine.</strong> The code that makes the values and counts their strength sits in one marked block of the file (<code>ENGINE:START</code> to <code>ENGINE:END</code>) with no page code in it.</li>
+      </ul>
+    </section>
+
+    <!-- 13 -->
+    <section id="sources">
+      <div class="sec-head"><span class="sec-num">13</span><h2>Word lists &amp; credits</h2></div>
+      <p class="sec-sub"></p>
+      <ul class="clean">
+        <li><strong>EFF Large Wordlist.</strong> 7,776 words by Joseph Bonneau for the Electronic Frontier Foundation, <a href="https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases" target="_blank" rel="noopener">published 2016-07-19</a>. Same words, same order, without the dice numbers. EFF publishes its own material under Creative Commons Attribution, unless otherwise noted. When the list came out, its copyright page linked <a href="https://creativecommons.org/licenses/by/3.0/us/" target="_blank" rel="noopener">CC BY 3.0 US</a> (<a href="https://web.archive.org/web/20160721232015/https://www.eff.org/copyright" target="_blank" rel="noopener">copy from July 2016</a>). Today the <a href="https://www.eff.org/copyright" target="_blank" rel="noopener">page</a> names <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> in its text and still links 3.0 US from its badge. EFF does not endorse this project.</li>
+        <li><strong>Sentence-style and themed lists.</strong> Original work by RadMageIRL for this project, under the MIT License like the rest of the code. Some themed words are names from games, books, films and shows. Those names belong to their owners, who have no connection with this project and do not endorse it.</li>
+        <li><strong>Fair Go PDF.</strong> v1.1.3 adapts three improvements from the password tool in <a href="https://github.com/Sr-Oz/FairGoPDF" target="_blank" rel="noopener">Fair Go PDF</a>, used under the MIT License. The notice is in the file. Thank you to its contributors.</li>
       </ul>
     </section>
 
